@@ -45,7 +45,7 @@ export default function Index() {
 
   const handleSignUp = async () => {
     const trimmedEmail = email.trim();
-    const trimmedUsername = username.trim();
+    const trimmedUsername = username.trim().toLowerCase();
 
     setSignUpError('');
     setEmailError('');
@@ -237,7 +237,7 @@ export default function Index() {
                   style={[styles.inputWrapper, styles.inputWrapperSpacing]}>
                   <TextInput
                     style={[styles.input, { color: theme.text }]}
-                    placeholder="Display Name"
+                    placeholder="Full Name"
                     placeholderTextColor={theme.textSecondary}
                     value={displayName}
                     onChangeText={setDisplayName}

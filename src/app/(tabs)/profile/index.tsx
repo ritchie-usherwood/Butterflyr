@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { supabase } from '../../../../supabaseClient';
 
 type ProfileSummary = {
+  username: string;
   displayName: string;
   joinedAt: string | null;
   speciesCount: number;
@@ -40,6 +41,7 @@ export default function ProfileScreen() {
         if (cancelled) return;
 
         setSummary({
+          username: profile?.username ?? '',
           displayName: profile?.display_name || profile?.username || 'Profile',
           joinedAt: profile?.created_at ?? null,
           speciesCount: new Set((sightings ?? []).map((s) => s.species_id)).size,
@@ -64,6 +66,12 @@ export default function ProfileScreen() {
           <ThemedText type="subtitle" style={styles.name}>
             {summary.displayName}
           </ThemedText>
+
+          {summary.username && (
+            <ThemedText themeColor="textSecondary" style={styles.username}>
+              {summary.username}
+            </ThemedText>
+          )}
 
           <Link href={{ pathname: '/profile/species-sightings', params: { panel: 'species' } }} asChild>
             <Pressable style={({ pressed }) => pressed && styles.pressed}>
@@ -143,6 +151,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
+  },
+  username: {
+    textAlign: 'center',
+    marginTop: Spacing.two,
   },
   name: {
     textAlign: 'center',

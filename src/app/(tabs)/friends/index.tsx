@@ -183,7 +183,7 @@ export default function FriendsScreen() {
         <ThemedView type="backgroundElement" style={styles.searchWrapper}>
           <TextInput
             style={[styles.searchInput, { color: theme.text }]}
-            placeholder="Search by username or display name"
+            placeholder="Search by username or full name"
             placeholderTextColor={theme.textSecondary}
             value={query}
             onChangeText={setQuery}
