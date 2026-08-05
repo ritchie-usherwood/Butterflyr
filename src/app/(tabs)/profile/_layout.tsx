@@ -15,6 +15,7 @@ export default function ProfileStackLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="species-sightings" options={{ headerShown: false }} />
       <Stack.Screen name="friends" options={{ title: 'Friends' }} />
+      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
     </Stack>
   );
 }

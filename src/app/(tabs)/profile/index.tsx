@@ -1,4 +1,4 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,7 @@ function formatDate(value: string) {
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { session } = useAuth();
   const myId = session?.user.id;
 
@@ -115,37 +116,47 @@ export default function ProfileScreen() {
             )}
           </ThemedView>
 
-          {isConfirmingSignOut ? (
-            <View style={[styles.confirmRow, { marginBottom: insets.bottom + Spacing.six }]}>
-              <Pressable
-                onPress={() => setIsConfirmingSignOut(false)}
-                style={({ pressed }) => [styles.confirmButtonWrapper, pressed && styles.pressed]}>
-                <ThemedView type="backgroundElement" style={styles.button}>
-                  <ThemedText>Cancel</ThemedText>
-                </ThemedView>
-              </Pressable>
-
-              <Pressable
-                onPress={handleSignOut}
-                style={({ pressed }) => [styles.confirmButtonWrapper, pressed && styles.pressed]}>
-                <ThemedView type="backgroundElement" style={[styles.button, styles.buttonActive]}>
-                  <ThemedText style={styles.buttonTextActive}>Sign Out</ThemedText>
-                </ThemedView>
-              </Pressable>
-            </View>
-          ) : (
+          <View style={[styles.bottomSection, { marginBottom: insets.bottom + Spacing.six }]}>
             <Pressable
-              style={({ pressed }) => [
-                styles.signOutButton,
-                { marginBottom: insets.bottom + Spacing.six },
-                pressed && styles.pressed,
-              ]}
-              onPress={() => setIsConfirmingSignOut(true)}>
-              <ThemedView type="backgroundElement" style={styles.button}>
-                <ThemedText>Sign Out</ThemedText>
+              style={({ pressed }) => [styles.mainButtonWrapper, pressed && styles.pressed]}
+              onPress={() => router.push('/profile/settings')}>
+              <ThemedView type="backgroundElement" style={[styles.button, styles.mainButton]}>
+                <ThemedText>Settings</ThemedText>
               </ThemedView>
             </Pressable>
-          )}
+
+            {isConfirmingSignOut ? (
+              <View style={[styles.confirmRow, styles.mainButton, styles.mainButtonSpaced]}>
+                <Pressable
+                  onPress={() => setIsConfirmingSignOut(false)}
+                  style={({ pressed }) => [styles.confirmButtonWrapper, pressed && styles.pressed]}>
+                  <ThemedView type="backgroundElement" style={styles.button}>
+                    <ThemedText>Cancel</ThemedText>
+                  </ThemedView>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleSignOut}
+                  style={({ pressed }) => [styles.confirmButtonWrapper, pressed && styles.pressed]}>
+                  <ThemedView type="backgroundElement" style={[styles.button, styles.buttonActive]}>
+                    <ThemedText style={styles.buttonTextActive}>Sign Out</ThemedText>
+                  </ThemedView>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.mainButtonWrapper,
+                  styles.mainButtonSpaced,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => setIsConfirmingSignOut(true)}>
+                <ThemedView type="backgroundElement" style={[styles.button, styles.mainButton]}>
+                  <ThemedText>Sign Out</ThemedText>
+                </ThemedView>
+              </Pressable>
+            )}
+          </View>
         </>
       ) : (
         <ThemedText themeColor="textSecondary">Loading...</ThemedText>
@@ -187,7 +198,6 @@ const styles = StyleSheet.create({
   },
   button: {
     alignItems: 'center',
-    marginTop: Spacing.five,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.four,
     borderRadius: Spacing.three,
@@ -198,14 +208,22 @@ const styles = StyleSheet.create({
   buttonTextActive: {
     color: '#FFFFFF',
   },
-  signOutButton: {
+  bottomSection: {
+    alignItems: 'center',
     marginTop: 'auto',
+  },
+  mainButtonWrapper: {
+    marginTop: Spacing.five,
+  },
+  mainButtonSpaced: {
+    marginTop: Spacing.two,
+  },
+  mainButton: {
+    width: 200,
   },
   confirmRow: {
     flexDirection: 'row',
     gap: Spacing.two,
-    marginTop: 'auto',
-    width: '100%',
   },
   confirmButtonWrapper: {
     flex: 1,
