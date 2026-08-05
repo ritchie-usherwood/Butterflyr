@@ -126,7 +126,7 @@ export default function ProfileScreen() {
             </Pressable>
 
             {isConfirmingSignOut ? (
-              <View style={[styles.confirmRow, styles.mainButton, styles.mainButtonSpaced]}>
+              <View style={[styles.confirmRow, styles.mainButtonSpaced]}>
                 <Pressable
                   onPress={() => setIsConfirmingSignOut(false)}
                   style={({ pressed }) => [styles.confirmButtonWrapper, pressed && styles.pressed]}>
@@ -209,10 +209,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   bottomSection: {
-    alignItems: 'center',
+    width: '100%',
     marginTop: 'auto',
   },
   mainButtonWrapper: {
+    alignSelf: 'center',
     marginTop: Spacing.five,
   },
   mainButtonSpaced: {
@@ -224,6 +225,7 @@ const styles = StyleSheet.create({
   confirmRow: {
     flexDirection: 'row',
     gap: Spacing.two,
+    width: '100%',
   },
   confirmButtonWrapper: {
     flex: 1,

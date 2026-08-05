@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   message: {
+    textAlign: 'center',
     marginTop: Spacing.three,
   },
   saveButtonWrapper: {
@@ -152,8 +153,9 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     alignItems: 'center',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.six,
+    width: 200,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.four,
     borderRadius: Spacing.three,
   },
   saveButtonActive: {
