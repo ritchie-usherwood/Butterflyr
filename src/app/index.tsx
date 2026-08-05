@@ -19,6 +19,36 @@ import { supabase } from '../../supabaseClient';
 type Mode = 'signIn' | 'signUp';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NETWORK_ERROR_MESSAGE = 'Unable to connect. Please check your internet connection and try again.';
+const REQUEST_TIMEOUT_MS = 5000;
+
+function isNetworkError(error: { name?: string; message?: string } | null | undefined) {
+  if (!error) return false;
+  if (error.name === 'AuthRetryableFetchError') return true;
+  return /network request failed|failed to fetch|fetch failed|timed out/i.test(error.message ?? '');
+}
+
+function getFriendlyAuthErrorMessage(error: { name?: string; message?: string }) {
+  return isNetworkError(error) ? NETWORK_ERROR_MESSAGE : error.message ?? '';
+}
+
+// Under some conditions (e.g. airplane mode) a fetch can hang indefinitely
+// instead of rejecting, so requests are raced against a client-side timeout.
+function withTimeout<T>(promise: PromiseLike<T>, ms = REQUEST_TIMEOUT_MS): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Request timed out')), ms);
+    Promise.resolve(promise).then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
 
 export default function Index() {
   const theme = useTheme();
@@ -59,33 +89,42 @@ export default function Index() {
     setLoading(true);
     setSignUpMessage('');
 
-    const { data: existingUsername } = await supabase
-      .from('profiles')
-      .select('id')
-      .ilike('username', trimmedUsername)
-      .maybeSingle();
+    try {
+      const { data: existingUsername, error: usernameCheckError } = await withTimeout(
+        supabase.from('profiles').select('id').ilike('username', trimmedUsername).maybeSingle()
+      );
 
-    if (existingUsername) {
-      setLoading(false);
-      setUsernameError('Username already in use.');
-      return;
-    }
-
-    const { error } = await supabase.auth.signUp({
-      email: trimmedEmail,
-      password,
-      options: { data: { username: trimmedUsername, display_name: displayName } },
-    });
-    setLoading(false);
-    if (error) {
-      if (error.message === 'User already registered') {
-        setEmailError('Email address already in use.');
-      } else {
-        setSignUpError(error.message);
+      if (usernameCheckError) {
+        setSignUpError(getFriendlyAuthErrorMessage(usernameCheckError));
+        return;
       }
-      return;
+
+      if (existingUsername) {
+        setUsernameError('Username already in use.');
+        return;
+      }
+
+      const { error } = await withTimeout(
+        supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: { data: { username: trimmedUsername, display_name: displayName } },
+        })
+      );
+      if (error) {
+        if (error.message === 'User already registered') {
+          setEmailError('Email address already in use.');
+        } else {
+          setSignUpError(getFriendlyAuthErrorMessage(error));
+        }
+        return;
+      }
+      setSignUpMessage('Check your email to confirm your account.');
+    } catch (error) {
+      setSignUpError(getFriendlyAuthErrorMessage(error as { name?: string; message?: string }));
+    } finally {
+      setLoading(false);
     }
-    setSignUpMessage('Check your email to confirm your account.');
   };
 
   const handleSignIn = async () => {
@@ -95,25 +134,34 @@ export default function Index() {
 
     let emailToUse = identifier;
 
-    if (!EMAIL_REGEX.test(identifier)) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('email')
-        .ilike('username', identifier)
-        .maybeSingle();
+    try {
+      if (!EMAIL_REGEX.test(identifier)) {
+        const { data: profile, error: profileError } = await withTimeout(
+          supabase.from('profiles').select('email').ilike('username', identifier).maybeSingle()
+        );
 
-      if (!profile?.email) {
-        setLoading(false);
-        setSignInError('No account found with that username.');
-        return;
+        if (profileError) {
+          setSignInError(getFriendlyAuthErrorMessage(profileError));
+          return;
+        }
+
+        if (!profile?.email) {
+          setSignInError('No account found with that username.');
+          return;
+        }
+
+        emailToUse = profile.email;
       }
 
-      emailToUse = profile.email;
+      const { error } = await withTimeout(
+        supabase.auth.signInWithPassword({ email: emailToUse, password })
+      );
+      if (error) setSignInError(getFriendlyAuthErrorMessage(error));
+    } catch (error) {
+      setSignInError(getFriendlyAuthErrorMessage(error as { name?: string; message?: string }));
+    } finally {
+      setLoading(false);
     }
-
-    const { error } = await supabase.auth.signInWithPassword({ email: emailToUse, password });
-    setLoading(false);
-    if (error) setSignInError(error.message);
   };
 
   return (
@@ -250,8 +298,18 @@ export default function Index() {
               disabled={loading}
               onPress={mode === 'signIn' ? handleSignIn : handleSignUp}
               style={({ pressed }) => [styles.submitButtonWrapper, pressed && styles.pressed]}>
-              <ThemedView type="backgroundElement" style={styles.submitButton}>
-                <ThemedText>{mode === 'signIn' ? 'Sign In' : 'Sign Up'}</ThemedText>
+              <ThemedView
+                type="backgroundElement"
+                style={[styles.submitButton, loading && styles.submitButtonActive]}>
+                <ThemedText style={loading && styles.submitButtonTextActive}>
+                  {loading
+                    ? mode === 'signIn'
+                      ? 'Signing In'
+                      : 'Signing Up'
+                    : mode === 'signIn'
+                      ? 'Sign In'
+                      : 'Sign Up'}
+                </ThemedText>
               </ThemedView>
             </Pressable>
           </View>
@@ -324,6 +382,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.three,
     borderRadius: Spacing.three,
+  },
+  submitButtonActive: {
+    backgroundColor: '#173F2E',
+  },
+  submitButtonTextActive: {
+    color: '#FFFFFF',
   },
   message: {
     marginTop: Spacing.three,
