@@ -262,7 +262,7 @@ export default function FriendsScreen() {
           <Link href="/friends/recent-sightings" asChild>
             <Pressable style={({ pressed }) => pressed && styles.pressed}>
               <ThemedView type="backgroundElement" style={styles.recentSightingsButton}>
-                <ThemedText>See More</ThemedText>
+                <ThemedText>See All</ThemedText>
               </ThemedView>
             </Pressable>
           </Link>
