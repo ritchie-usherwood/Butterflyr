@@ -1,4 +1,4 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect, useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -53,6 +53,7 @@ function ProfileNameBlock({ profile }: { profile: Profile | null | undefined }) 
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const navigation = useNavigation();
   const { session } = useAuth();
   const myId = session?.user.id;
 
@@ -87,6 +88,15 @@ export default function FriendsScreen() {
       loadFriendships();
     }, [loadFriendships])
   );
+
+  useEffect(() => {
+    const parent = navigation.getParent();
+    if (!parent) return;
+
+    return parent.addListener('tabPress', () => {
+      setQuery('');
+    });
+  }, [navigation]);
 
   useEffect(() => {
     let cancelled = false;
