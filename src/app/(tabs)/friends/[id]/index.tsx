@@ -15,6 +15,7 @@ type FriendSummary = {
   friendsSince: string | null;
   speciesCount: number;
   sightingsCount: number;
+  friendsCount: number;
   friendshipId: string | null;
 };
 
@@ -50,7 +51,8 @@ export default function FriendSummaryScreen() {
           )
           .maybeSingle(),
         supabase.from('sightings').select('species_id').eq('user_id', id),
-      ]).then(([{ data: profile }, { data: friendship }, { data: sightings }]) => {
+        supabase.rpc('friend_count', { target_id: id }),
+      ]).then(([{ data: profile }, { data: friendship }, { data: sightings }, { data: friendsCount }]) => {
         if (cancelled) return;
 
         if (profile) {
@@ -63,6 +65,7 @@ export default function FriendSummaryScreen() {
           friendsSince: friendship?.responded_at ?? null,
           speciesCount: new Set((sightings ?? []).map((s) => s.species_id)).size,
           sightingsCount: sightings?.length ?? 0,
+          friendsCount: friendsCount ?? 0,
           friendshipId: friendship?.id ?? null,
         });
       });
@@ -86,7 +89,7 @@ export default function FriendSummaryScreen() {
   };
 
   return (
-    <ThemedView style={[styles.container, { paddingTop: insets.top + Spacing.four }]}>
+    <ThemedView style={[styles.container, { paddingTop: Spacing.four }]}>
       {summary ? (
         <>
           <ThemedText type="subtitle" style={styles.name}>
@@ -115,13 +118,10 @@ export default function FriendSummaryScreen() {
             </Pressable>
           </Link>
 
-          <Link href={{ pathname: '/friends/[id]/species-sightings', params: { id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.button}>
-                <ThemedText>Species and Sightings</ThemedText>
-              </ThemedView>
-            </Pressable>
-          </Link>
+          <ThemedView type="backgroundElement" style={[styles.statsCard, styles.statsCardSecond]}>
+            <ThemedText themeColor="textSecondary">Friends</ThemedText>
+            <ThemedText type="subtitle">{summary.friendsCount}</ThemedText>
+          </ThemedView>
 
           <ThemedView style={styles.detailsSection}>
             {summary.joinedAt && (
