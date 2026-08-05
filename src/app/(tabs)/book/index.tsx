@@ -206,32 +206,38 @@ export default function BookScreen() {
 
                   {isExpanded && (
                     <View style={styles.speciesList}>
-                      {speciesByFamily[family]?.map((item) => (
-                        <Link key={item.id} href={`/book/${item.id}`} asChild>
-                          <Pressable style={({ pressed }) => pressed && styles.pressed}>
-                            <ThemedView type="backgroundElement" style={[styles.row, styles.searchRow]}>
-                              <View style={styles.nameColumn}>
-                                <ThemedText>{item.common_name}</ThemedText>
-                                {item.scientific_name && (
-                                  <ThemedText
-                                    type="small"
-                                    themeColor="textSecondary"
-                                    style={styles.scientificName}>
-                                    {item.scientific_name}
-                                  </ThemedText>
-                                )}
-                              </View>
-                              {seenSpeciesIds.has(item.id) && (
-                                <SymbolView
-                                  name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                                  tintColor={theme.text}
-                                  size={18}
-                                />
-                              )}
-                            </ThemedView>
-                          </Pressable>
-                        </Link>
-                      ))}
+                      {speciesByFamily[family]?.map((item) => {
+                        const image = getButterflyImage(item.common_name);
+                        return (
+                          <Link key={item.id} href={`/book/${item.id}`} asChild>
+                            <Pressable style={({ pressed }) => pressed && styles.pressed}>
+                              <ThemedView type="backgroundElement" style={[styles.row, styles.searchRow]}>
+                                <View style={styles.nameColumn}>
+                                  <ThemedText>{item.common_name}</ThemedText>
+                                  {item.scientific_name && (
+                                    <ThemedText
+                                      type="small"
+                                      themeColor="textSecondary"
+                                      style={styles.scientificName}>
+                                      {item.scientific_name}
+                                    </ThemedText>
+                                  )}
+                                </View>
+                                <View style={styles.rowTrailing}>
+                                  {seenSpeciesIds.has(item.id) && (
+                                    <SymbolView
+                                      name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                                      tintColor={theme.text}
+                                      size={18}
+                                    />
+                                  )}
+                                  {image && <Image source={image} style={styles.rowThumbnail} />}
+                                </View>
+                              </ThemedView>
+                            </Pressable>
+                          </Link>
+                        );
+                      })}
                     </View>
                   )}
                 </View>
@@ -304,6 +310,17 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: Spacing.two,
     marginTop: Spacing.two,
+    resizeMode: 'cover',
+  },
+  rowTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  rowThumbnail: {
+    width: 36,
+    height: 36,
+    borderRadius: Spacing.two,
     resizeMode: 'cover',
   },
   pressed: {
