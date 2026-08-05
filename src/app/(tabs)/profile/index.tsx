@@ -15,6 +15,7 @@ type ProfileSummary = {
   joinedAt: string | null;
   speciesCount: number;
   sightingsCount: number;
+  friendsCount: number;
 };
 
 function formatDate(value: string) {
@@ -37,7 +38,12 @@ export default function ProfileScreen() {
       Promise.all([
         supabase.from('profiles').select('username, display_name, created_at').eq('id', myId).single(),
         supabase.from('sightings').select('species_id').eq('user_id', myId),
-      ]).then(([{ data: profile }, { data: sightings }]) => {
+        supabase
+          .from('friendships')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'accepted')
+          .or(`requester_id.eq.${myId},addressee_id.eq.${myId}`),
+      ]).then(([{ data: profile }, { data: sightings }, { count: friendsCount }]) => {
         if (cancelled) return;
 
         setSummary({
@@ -46,6 +52,7 @@ export default function ProfileScreen() {
           joinedAt: profile?.created_at ?? null,
           speciesCount: new Set((sightings ?? []).map((s) => s.species_id)).size,
           sightingsCount: sightings?.length ?? 0,
+          friendsCount: friendsCount ?? 0,
         });
       });
 
@@ -91,10 +98,11 @@ export default function ProfileScreen() {
             </Pressable>
           </Link>
 
-          <Link href="/profile/species-sightings" asChild>
+          <Link href="/profile/friends" asChild>
             <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.button}>
-                <ThemedText>Species and Sightings</ThemedText>
+              <ThemedView type="backgroundElement" style={[styles.statsCard, styles.statsCardSecond]}>
+                <ThemedText themeColor="textSecondary">Friends</ThemedText>
+                <ThemedText type="subtitle">{summary.friendsCount}</ThemedText>
               </ThemedView>
             </Pressable>
           </Link>
